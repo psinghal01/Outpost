@@ -1,12 +1,8 @@
-#                                                             DeployX
-DeployX is a local-first, decentralized auto-deployment platform (similar to Vercel/Netlify) featuring a high-performance React operator console, a repository uploader service, an asynchronous build worker pool, and a wildcard subdomain request router.
+# Outpost
+
+Outpost is a local-first, decentralized auto-deployment platform (similar to Vercel/Netlify) featuring a high-performance React operator console, a repository uploader service, an asynchronous build worker pool, and a wildcard subdomain request router.
 
 The platform is designed to clone Git repositories, automatically execute dependencies installation and build pipelines, stream logs line-by-line in real-time to a dashboard console, and route requests dynamically to compiled static assets from object storage.
-
-<img width="2048" height="1728" alt="deployx bharath codes_" src="https://github.com/user-attachments/assets/50aca914-99f7-4e2b-9b8b-ee10b32cefdd" />
-
-
-
 
 ---
 
@@ -32,7 +28,7 @@ flowchart TD
 
     subgraph Router [Request Handler]
         RH[Request Router] -->|GET wildcard subdomain| R2
-        Client[End User] -->|Visit id.bharath.codes| RH
+        Client[End User] -->|Visit id.localhost:3001| RH
     end
 ```
 
@@ -50,7 +46,7 @@ flowchart TD
 
 ## Core Flow
 
-1. **Submit Repository**: Paste any public frontend GitHub repository URL in the DeployX UI.
+1. **Submit Repository**: Paste any public frontend GitHub repository URL in the Outpost UI.
 2. **Clone & Source Upload**: The `uploadService` clones the repository locally, strips `.git` metadata/`node_modules`, uploads all source files to Cloudflare R2/S3 under the path `output/<id>/`, and sets status to `uploaded`.
 3. **Queue Task**: The uploader pushes the deployment ID into a Redis queue list (`build-queue`).
 4. **Log Collection**: The backend initiates log tracking, piping status steps directly to a Redis list (`logs:<id>`).
@@ -59,20 +55,20 @@ flowchart TD
    - `npm run build`
 6. **Live Streaming**: The subprocesses stdout/stderr streams are split by newlines and piped back to Redis `logs:<id>` in real-time. The frontend console polls this endpoint and auto-scrolls the active build outputs.
 7. **Production Upload**: The worker copies the local `dist/` build files, uploads them to `dist/<id>/` in object storage, and updates status to `deployed`.
-8. **Subdomain Proxying**: The user visits the sandbox link (`http://<id>.bharath.codes:3001`). The `reqHandler` extracts the sub-domain identifier, reads the corresponding files from storage, and streams them back to the client.
+8. **Subdomain Proxying**: The user visits the sandbox link (`http://<id>.localhost:3001`). The `reqHandler` extracts the sub-domain identifier, reads the corresponding files from storage, and streams them back to the client.
 
 ---
 
 ## Service Layout & Technology Stack
 
-| Layer | Service Folder | Technology / Packages |
-|---|---|---|
-| **Frontend Console** | `frontend/` | React 19, Vite, Motion, Axios, TailwindCSS, Sora & IBM Plex Mono Typography |
-| **API & Upload Server** | `uploadService/` | Express, Simple-Git, Redis Client, AWS-SDK |
-| **Asynchronous Worker** | `deployService/` | Node Child Processes (`spawn`), Redis Client, AWS-SDK |
-| **Request Proxy** | `reqHandler/` | Express, AWS-SDK |
-| **Datastore / Queues** | Local / Cloud | Redis (List & Hash namespaces) |
-| **Object Storage** | Local / Cloud | S3-Compatible Storage (Cloudflare R2 recommended) |
+| Layer                   | Service Folder   | Technology / Packages                                                       |
+| ----------------------- | ---------------- | --------------------------------------------------------------------------- |
+| **Frontend Console**    | `frontend/`      | React 19, Vite, Motion, Axios, TailwindCSS, Sora & IBM Plex Mono Typography |
+| **API & Upload Server** | `uploadService/` | Express, Simple-Git, Redis Client, AWS-SDK                                  |
+| **Asynchronous Worker** | `deployService/` | Node Child Processes (`spawn`), Redis Client, AWS-SDK                       |
+| **Request Proxy**       | `reqHandler/`    | Express, AWS-SDK                                                            |
+| **Datastore / Queues**  | Local / Cloud    | Redis (List & Hash namespaces)                                              |
+| **Object Storage**      | Local / Cloud    | S3-Compatible Storage (Cloudflare R2 recommended)                           |
 
 ---
 
@@ -80,24 +76,49 @@ flowchart TD
 
 ### Prerequisites
 
-- Node.js 20+ installed
-- Redis server running locally (`redis://127.0.0.1:6379`)
-- Cloudflare R2 bucket (or AWS S3 bucket) created (e.g. named `vercel-clone`)
+- Docker & Docker Compose installed (or Node.js 20+ and Redis)
+- Cloudflare R2 bucket (or AWS S3 bucket) created
 
 ---
 
-### Step 1: Start Redis Queue (Docker)
+### Option A: One-Command Startup (Docker Compose - Recommended)
+
+1. Create a `.env` file at the root of `Outpost/` (copy from `.env.example`):
+
+   ```env
+   ACCESS=your_access_key_id
+   SECRET=your_secret_access_key
+   ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
+   BUCKET=vercel-clone
+   ```
+
+2. Start all services and Redis with a single command:
+   ```bash
+   docker compose up --build
+   ```
+   Docker will automatically pull the official Redis image from Docker Hub, build all 4 containers, wire up internal networking, and start:
+   - **Frontend Console**: `http://localhost:5173`
+   - **Upload Service**: `http://localhost:3000`
+   - **Request Proxy Router**: `http://localhost:3001`
+   - **Deploy Worker Pool**: Connected to Redis
+   - **Redis**: `localhost:6379`
+
+---
+
+### Option B: Manual Local Setup (Without Docker)
+
+#### Step 1: Start Redis Queue (Docker)
 
 To run a Redis instance locally for the build queue and logs caching, run:
 
 ```bash
-docker run -d --name deployx-redis -p 6379:6379 redis:latest
+docker run -d --name outpost-redis -p 6379:6379 redis:7-alpine
 ```
 
 To interact with the running Redis instance (cli mode):
 
 ```bash
-docker exec -it deployx-redis redis-cli
+docker exec -it outpost-redis redis-cli
 ```
 
 ---
@@ -105,6 +126,7 @@ docker exec -it deployx-redis redis-cli
 ### Step 2: Storage Environment Configuration
 
 You must create a `.env` file in the following service folders:
+
 - `uploadService/.env`
 - `deployService/.env`
 - `reqHandler/.env`
@@ -126,6 +148,7 @@ REDIS_URL=redis://127.0.0.1:6379
 Open three terminal sessions to run each backend component:
 
 #### 1. Start the Upload Service
+
 ```bash
 cd uploadService
 npm install
@@ -135,6 +158,7 @@ node dist/index.js
 ```
 
 #### 2. Start the Build Worker
+
 ```bash
 cd deployService
 npm install
@@ -144,6 +168,7 @@ node dist/index.js
 ```
 
 #### 3. Start the Subdomain Request Proxy
+
 ```bash
 cd reqHandler
 npm install
@@ -167,6 +192,29 @@ node dist/index.js
    npm run dev
    ```
 3. Open `http://localhost:5173` in your browser.
+
+---
+
+## Development Scripts & Quality Tooling
+
+The monorepo includes unified scripts across all workspaces:
+
+```bash
+# Typecheck all TypeScript code without generating files
+npm run typecheck
+
+# Lint all frontend and backend code
+npm run lint
+
+# Format all code with Prettier
+npm run format
+
+# Verify formatting without modifying files (for CI/CD)
+npm run format:check
+
+# Compile and build all services
+npm run build
+```
 
 ---
 

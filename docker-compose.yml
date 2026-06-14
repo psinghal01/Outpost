@@ -1,0 +1,84 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: outpost-redis
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  upload-service:
+    build:
+      context: ./uploadService
+      dockerfile: Dockerfile
+    container_name: outpost-upload-service
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - ACCESS=${ACCESS}
+      - SECRET=${SECRET}
+      - ENDPOINT=${ENDPOINT}
+      - BUCKET=${BUCKET:-outpost}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  deploy-service:
+    build:
+      context: ./deployService
+      dockerfile: Dockerfile
+    container_name: outpost-deploy-service
+    restart: unless-stopped
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      - REDIS_URL=redis://redis:6379
+      - ACCESS=${ACCESS}
+      - SECRET=${SECRET}
+      - ENDPOINT=${ENDPOINT}
+      - BUCKET=${BUCKET:-outpost}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  req-handler:
+    build:
+      context: ./reqHandler
+      dockerfile: Dockerfile
+    container_name: outpost-req-handler
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
+    environment:
+      - ACCESS=${ACCESS}
+      - SECRET=${SECRET}
+      - ENDPOINT=${ENDPOINT}
+      - BUCKET=${BUCKET:-outpost}
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: outpost-frontend
+    restart: unless-stopped
+    ports:
+      - '5173:5173'
+    environment:
+      - VITE_BACKEND_UPLOAD_URL=http://localhost:3000
+    depends_on:
+      - upload-service
+
+volumes:
+  redis-data:

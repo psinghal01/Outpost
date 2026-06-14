@@ -9,7 +9,9 @@
     // See also https://aka.ms/tsconfig/module
     "module": "commonjs",
     "moduleResolution": "node",
-    "ignoreDeprecations": "6.0",
+    "esModuleInterop": true,
+    "noImplicitAny": false,
+    "ignoreDeprecations": "5.0",
     "target": "esnext",
     "types": [],
     // For nodejs:
@@ -40,6 +42,6 @@
     "isolatedModules": true,
     "noUncheckedSideEffectImports": true,
     "moduleDetection": "force",
-    "skipLibCheck": true,
+    "skipLibCheck": true
   }
 }

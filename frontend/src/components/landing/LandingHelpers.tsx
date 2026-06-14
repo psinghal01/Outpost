@@ -1,14 +1,8 @@
-import React, { useRef } from "react";
-import { motion, useInView } from "motion/react";
+import React from 'react';
+import { motion } from 'motion/react';
+import { useReveal } from './useReveal';
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
-export function useReveal(threshold = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "-40px", amount: threshold });
-  return [ref, inView] as const;
-}
-
-export const FadeUp = ({ children, delay = 0, className = "", style = {} }: any) => {
+export const FadeUp = ({ children, delay = 0, className = '', style = {} }: any) => {
   const [ref, inView] = useReveal();
   return (
     <motion.div
@@ -29,16 +23,17 @@ export const RailLine = () => (
   <div
     aria-hidden="true"
     style={{
-      position: "relative",
+      position: 'relative',
       height: 1,
-      width: "100%",
-      maxWidth: "100vw",
-      marginLeft: "calc(50% - 50vw)",
-      marginRight: "calc(50% - 50vw)",
-      backgroundImage: "repeating-linear-gradient(to right, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px)",
-      backgroundSize: "100% 1px",
-      backgroundRepeat: "no-repeat",
-      overflow: "hidden",
+      width: '100%',
+      maxWidth: '100vw',
+      marginLeft: 'calc(50% - 50vw)',
+      marginRight: 'calc(50% - 50vw)',
+      backgroundImage:
+        'repeating-linear-gradient(to right, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px)',
+      backgroundSize: '100% 1px',
+      backgroundRepeat: 'no-repeat',
+      overflow: 'hidden',
     }}
   />
 );
@@ -48,15 +43,15 @@ export const RailContainer = ({ children, style = {} }: any) => (
   <div
     className="landingmain-container"
     style={{
-      position: "relative",
-      maxWidth: "76rem",
-      margin: "0 auto",
-      width: "calc(100% - clamp(1rem, 2vw, 2rem))",
+      position: 'relative',
+      maxWidth: '76rem',
+      margin: '0 auto',
+      width: 'calc(100% - clamp(1rem, 2vw, 2rem))',
       backgroundImage:
-        "repeating-linear-gradient(to bottom, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px), repeating-linear-gradient(to bottom, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px)",
-      backgroundSize: "1px 100%, 1px 100%",
-      backgroundPosition: "left top, right top",
-      backgroundRepeat: "no-repeat, no-repeat",
+        'repeating-linear-gradient(to bottom, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px), repeating-linear-gradient(to bottom, var(--rail) 0px, var(--rail) 6px, transparent 6px, transparent 14px)',
+      backgroundSize: '1px 100%, 1px 100%',
+      backgroundPosition: 'left top, right top',
+      backgroundRepeat: 'no-repeat, no-repeat',
       ...style,
     }}
   >
@@ -65,17 +60,23 @@ export const RailContainer = ({ children, style = {} }: any) => (
 );
 
 // ─── Corner Bracket SVG ──────────────────────────────────────────────────────
-export const CornerBracket = ({ style, rotate = 0 }: { style: React.CSSProperties; rotate?: number }) => (
+export const CornerBracket = ({
+  style,
+  rotate = 0,
+}: {
+  style: React.CSSProperties;
+  rotate?: number;
+}) => (
   <svg
     viewBox="0 0 16 16"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"
     aria-hidden="true"
     style={{
-      position: "absolute",
+      position: 'absolute',
       width: 12,
       height: 12,
-      color: "var(--primary-dim)",
+      color: 'var(--primary-dim)',
       transform: `rotate(${rotate}deg)`,
       ...style,
     }}
@@ -88,12 +89,12 @@ export const CornerBracket = ({ style, rotate = 0 }: { style: React.CSSPropertie
 export const SectionLabel = ({ text }: { text: string }) => (
   <span
     style={{
-      fontFamily: "var(--font-mono)",
+      fontFamily: 'var(--font-mono)',
       fontSize: 10,
-      letterSpacing: "0.2em",
-      color: "rgba(192,132,252,0.7)",
-      textTransform: "uppercase",
-      display: "block",
+      letterSpacing: '0.2em',
+      color: 'rgba(192,132,252,0.7)',
+      textTransform: 'uppercase',
+      display: 'block',
       marginBottom: 12,
     }}
   >

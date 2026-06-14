@@ -1,13 +1,14 @@
-const MAX_LEN = 5;
+import crypto from 'crypto';
 
-export function generate(){
-    let ans = "";
-    const subset = "123456789qwertyuiopasdfghjklzxcvbnm";
+const DEFAULT_ID_LEN = 6;
+const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-    for (let i=0;i<MAX_LEN;i++){
-        ans+=subset[Math.floor(Math.random()*subset.length)];
-    }
-
-    return ans;
-
+export function generate(length: number = DEFAULT_ID_LEN): string {
+  const bytes = crypto.randomBytes(length);
+  let id = '';
+  for (let i = 0; i < length; i++) {
+    const byte = bytes[i] ?? 0;
+    id += ALPHABET[byte % ALPHABET.length] ?? '';
+  }
+  return id;
 }

@@ -89,7 +89,6 @@ body.landing-main-active ::selection {
 }
 
 @keyframes blink {
-
   0%,
   100% {
     opacity: 1;
@@ -111,7 +110,6 @@ body.landing-main-active ::selection {
 }
 
 @keyframes pulse-dot {
-
   0%,
   100% {
     opacity: 0.6;
@@ -159,7 +157,6 @@ body.landing-main-active ::selection {
 
 /* Tablets */
 @media (max-width: 768px) {
-
   /* Footer stacks vertically on mobile */
   .landingmain-container footer {
     flex-direction: column !important;
@@ -169,7 +166,7 @@ body.landing-main-active ::selection {
   }
 
   /* Comparison table scroll hint */
-  .landingmain-container [style*="overflowX"] {
+  .landingmain-container [style*='overflowX'] {
     -webkit-overflow-scrolling: touch;
   }
 }
