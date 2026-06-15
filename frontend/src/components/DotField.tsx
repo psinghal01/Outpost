@@ -46,7 +46,6 @@ const DotField = memo(
     ...rest
   }: DotFieldProps) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const svgRef = useRef<SVGSVGElement>(null);
     const glowRef = useRef<SVGCircleElement>(null);
     const dotsRef = useRef<Dot[]>([]);
     const mouseRef = useRef({ x: -9999, y: -9999, prevX: -9999, prevY: -9999, speed: 0 });
@@ -278,7 +277,6 @@ const DotField = memo(
           }}
         />
         <svg
-          ref={svgRef}
           style={{
             position: 'absolute',
             inset: 0,

@@ -1,10 +1,20 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { FadeUp, SectionLabel } from './LandingHelpers';
+import { DoubleBorderCard, FadeUp, SectionLabel } from './LandingHelpers';
 import { useReveal } from './useReveal';
 
 // ─── Feature Card (double-border Tokokino style) ─────────────────────────────
-export function FeatureCard({ icon, title, desc, delay = 0 }: any) {
+function FeatureCard({
+  icon,
+  title,
+  desc,
+  delay = 0,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+  delay?: number;
+}) {
   const [hover, setHover] = useState(false);
   const [ref, inView] = useReveal();
 
@@ -16,23 +26,18 @@ export function FeatureCard({ icon, title, desc, delay = 0 }: any) {
       transition={{ duration: 0.55, delay, ease: [0.16, 1, 0.3, 1] }}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
-      style={{
-        borderRadius: 14,
-        border: `1px solid ${hover ? 'var(--border-hover)' : 'var(--border-card)'}`,
-        background: 'var(--bg-card)',
-        padding: 6,
-        backdropFilter: 'blur(4px)',
-        transition: 'border-color 0.25s ease',
-        cursor: 'default',
-      }}
     >
-      <div
-        style={{
+      <DoubleBorderCard
+        outerStyle={{
+          border: `1px solid ${hover ? 'var(--border-hover)' : 'var(--border-card)'}`,
+          backdropFilter: 'blur(4px)',
+          transition: 'border-color 0.25s ease',
+          cursor: 'default',
+        }}
+        innerStyle={{
           display: 'flex',
           flexDirection: 'column',
           gap: 16,
-          borderRadius: 8,
-          border: '1px solid var(--border-card)',
           background: hover ? 'var(--bg-card-hover)' : 'var(--bg-card-inner)',
           padding: '20px',
           transition: 'background 0.25s ease',
@@ -72,7 +77,7 @@ export function FeatureCard({ icon, title, desc, delay = 0 }: any) {
             {desc}
           </p>
         </div>
-      </div>
+      </DoubleBorderCard>
     </motion.div>
   );
 }
@@ -210,17 +215,6 @@ export default function LandingFeatures() {
       desc: 'Production-grade process management with PM2 and reverse proxy routing through Nginx on AWS EC2.',
       delay: 0.36,
     },
-    // {
-    //   icon: (
-    //     <svg viewBox="0 0 24 24" fill="none" style={{ width: 20, height: 20 }} stroke="currentColor" strokeWidth="1.4">
-    //       <circle cx="12" cy="12" r="9" />
-    //       <path d="M12 8v4l3 3" />
-    //     </svg>
-    //   ),
-    //   title: "Custom Domain Ready",
-    //   desc: "Subdomain routing architecture supports custom domain mapping for production deployments under any domain.",
-    //   delay: 0.42,
-    // },
     {
       icon: (
         <svg

@@ -12,6 +12,14 @@
   --primary-glow: rgba(192, 132, 252, 0.08);
   --primary-subtle: rgba(192, 132, 252, 0.12);
   --green: #4ade80;
+  --error: #f87171;
+  --error-bg: rgba(248, 113, 113, 0.08);
+  --error-border: rgba(248, 113, 113, 0.25);
+  --purple-soft: #a78bfa;
+  --cyan: #22d3ee;
+  --nav-bg-scrolled: rgba(9, 9, 11, 0.85);
+  --nav-bg-idle: rgba(9, 9, 11, 0.15);
+  --nav-bg-drawer: rgba(9, 9, 11, 0.95);
   --text-primary: #fafafa;
   --text-secondary: rgba(250, 250, 250, 0.7);
   --text-muted: rgba(250, 250, 250, 0.4);

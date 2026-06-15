@@ -1,23 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
-import { CornerBracket } from './LandingHelpers';
+import { BracketCard, PrimaryCtaLink, TerminalHeader } from './LandingHelpers';
 import { useReveal } from './useReveal';
+import { DEPLOY_BASE_DOMAIN, DEPLOY_PROTOCOL, GITHUB_REPO_URL } from '../../config';
 
 // ─── Terminal mock ────────────────────────────────────────────────────────────
 const TERMINAL_LINES = [
   { text: '$ outpost deploy --repo github.com/user/app', color: 'var(--text-muted)' },
   { text: '  ✦ Cloning repository...', color: 'var(--primary)' },
   { text: '  ✦ Uploading to Cloudflare R2...', color: 'var(--primary)' },
-  { text: '  ✦ Queuing build job [id: a7f3c9]', color: '#a78bfa' },
-  { text: '  ✦ Worker picked up job', color: '#a78bfa' },
-  { text: '  ✦ Running npm install... done', color: '#22d3ee' },
-  { text: '  ✦ Running npm run build... done', color: '#22d3ee' },
-  { text: '  ✓ Deployed to a7f3c9.localhost:3001', color: 'var(--green)' },
-  { text: '  ↗ http://a7f3c9.localhost:3001', color: 'var(--green)' },
+  { text: '  ✦ Queuing build job [id: a7f3c9b2]', color: 'var(--purple-soft)' },
+  { text: '  ✦ Worker picked up job', color: 'var(--purple-soft)' },
+  { text: '  ✦ Running npm install... done', color: 'var(--cyan)' },
+  { text: '  ✦ Running npm run build... done', color: 'var(--cyan)' },
+  { text: `  ✓ Deployed to a7f3c9b2.${DEPLOY_BASE_DOMAIN}`, color: 'var(--green)' },
+  { text: `  ↗ ${DEPLOY_PROTOCOL}://a7f3c9b2.${DEPLOY_BASE_DOMAIN}`, color: 'var(--green)' },
 ];
 
-export function Terminal() {
+function Terminal() {
   const [visibleLines, setVisibleLines] = useState<typeof TERMINAL_LINES>([]);
   const started = useRef(false);
   const [ref, inView] = useReveal(0.3);
@@ -25,150 +25,84 @@ export function Terminal() {
   useEffect(() => {
     if (!inView || started.current) return;
     started.current = true;
-    TERMINAL_LINES.forEach((line, i) => {
+    const timers = TERMINAL_LINES.map((line, i) =>
       setTimeout(
         () => {
           setVisibleLines((prev) => [...prev, line]);
         },
         i * 320 + 200,
-      );
-    });
+      ),
+    );
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [inView]);
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      {/* Outer frame with corner brackets */}
-      <div
-        style={{
-          position: 'relative',
-          borderRadius: 11,
-          border: '1px solid var(--border)',
-          background: 'rgba(0, 0, 0, 0.17)',
-          padding: 8,
-          backdropFilter: 'blur(40px)',
+      <BracketCard
+        background="rgba(0, 0, 0, 0.17)"
+        innerPadding="0"
+        outerStyle={{ borderRadius: 11, backdropFilter: 'blur(40px)' }}
+        innerStyle={{
+          borderRadius: 8,
+          overflow: 'hidden',
+          background:
+            'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.015) 100%)',
         }}
       >
-        <CornerBracket style={{ top: -6, left: -6 }} rotate={0} />
-        <CornerBracket style={{ top: -6, right: -6 }} rotate={90} />
-        <CornerBracket style={{ bottom: -6, left: -6 }} rotate={-90} />
-        <CornerBracket style={{ bottom: -6, right: -6 }} rotate={180} />
+        <TerminalHeader title="outpost" rightText="⌘ K" />
 
-        {/* Inner frame */}
+        {/* Terminal content */}
         <div
           style={{
-            borderRadius: 8,
-            border: '1px solid var(--border-card)',
-            overflow: 'hidden',
-            background:
-              'linear-gradient(180deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.015) 100%)',
+            padding: 'clamp(12px, 3vw, 20px) clamp(12px, 3vw, 20px) clamp(16px, 3vw, 28px)',
+            minHeight: 'clamp(180px, 30vw, 260px)',
           }}
         >
-          {/* Title bar */}
+          {/* Grid background overlay */}
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderBottom: '1px solid rgba(255,255,255,0.05)',
-              background: 'rgba(255,255,255,0.015)',
-              padding: '10px 16px',
+              position: 'absolute',
+              inset: 0,
+              pointerEvents: 'none',
+              backgroundImage:
+                'linear-gradient(to right, rgba(192,132,252,0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(192,132,252,0.02) 1px, transparent 1px)',
+              backgroundSize: '42px 42px',
             }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  background: 'var(--primary-dim)',
-                }}
-              />
-              <span
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  background: 'var(--text-faint)',
-                }}
-              />
-              <span
-                style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: '50%',
-                  background: 'rgba(255,255,255,0.08)',
-                }}
-              />
-            </div>
+          />
+          {visibleLines.map((line, i) => (
+            <motion.p
+              key={i}
+              initial={{ opacity: 0, x: -4 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.25 }}
+              style={{
+                fontFamily: 'var(--font-mono)',
+                fontSize: 'clamp(10px, 2vw, 12.5px)',
+                color: line.color,
+                lineHeight: 2.1,
+                position: 'relative',
+                zIndex: 1,
+              }}
+            >
+              {line.text}
+            </motion.p>
+          ))}
+          {visibleLines.length < TERMINAL_LINES.length && (
             <span
               style={{
                 fontFamily: 'var(--font-mono)',
-                fontSize: 10,
-                letterSpacing: '0.15em',
-                color: 'var(--text-faint)',
-                textTransform: 'uppercase',
+                fontSize: 'clamp(10px, 2vw, 12.5px)',
+                color: 'var(--text-muted)',
+                animation: 'blink 1s infinite',
               }}
             >
-              outpost
+              ▌
             </span>
-            <span
-              style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-faint)' }}
-            >
-              ⌘ K
-            </span>
-          </div>
-
-          {/* Terminal content */}
-          <div
-            style={{
-              padding: 'clamp(12px, 3vw, 20px) clamp(12px, 3vw, 20px) clamp(16px, 3vw, 28px)',
-              minHeight: 'clamp(180px, 30vw, 260px)',
-            }}
-          >
-            {/* Grid background overlay */}
-            <div
-              style={{
-                position: 'absolute',
-                inset: 0,
-                pointerEvents: 'none',
-                backgroundImage:
-                  'linear-gradient(to right, rgba(192,132,252,0.02) 1px, transparent 1px), linear-gradient(to bottom, rgba(192,132,252,0.02) 1px, transparent 1px)',
-                backgroundSize: '42px 42px',
-              }}
-            />
-            {visibleLines.map((line, i) => (
-              <motion.p
-                key={i}
-                initial={{ opacity: 0, x: -4 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 0.25 }}
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 'clamp(10px, 2vw, 12.5px)',
-                  color: line.color,
-                  lineHeight: 2.1,
-                  position: 'relative',
-                  zIndex: 1,
-                }}
-              >
-                {line.text}
-              </motion.p>
-            ))}
-            {visibleLines.length < TERMINAL_LINES.length && (
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 'clamp(10px, 2vw, 12.5px)',
-                  color: 'var(--text-muted)',
-                  animation: 'blink 1s infinite',
-                }}
-              >
-                ▌
-              </span>
-            )}
-          </div>
+          )}
         </div>
-      </div>
+      </BracketCard>
     </div>
   );
 }
@@ -194,7 +128,7 @@ export default function LandingHero() {
         >
           {/* Badge */}
           <motion.a
-            href="https://github.com/psinghal01/Outpost"
+            href={GITHUB_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             initial={{ opacity: 0, y: 8 }}
@@ -324,54 +258,11 @@ export default function LandingHero() {
               width: '100%',
             }}
           >
-            <Link
-              to="/deploy"
-              className="hero-cta-btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                border: 'none',
-                borderRadius: 6,
-                boxShadow:
-                  '0 32px 64px -16px #0006, 0 16px 32px -8px #0006, 0 8px 16px -4px #0004, 0 4px 8px -2px #0004, 0 -8px 16px -1px #0003, 0 2px 4px -1px #0004, inset 0 0 0 1px #e58efa14, inset 0 1px rgba(200, 153, 248, 0.94)',
-                background: 'var(--primary)',
-                padding: '12px 24px',
-                fontSize: 14,
-                fontWeight: 500,
-                color: '#000',
-                textDecoration: 'none',
-                fontFamily: 'var(--font-body)',
-                transition: 'all 0.2s ease',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = '#ac6ef4';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#b781f5ff';
-                e.currentTarget.style.transform = 'none';
-              }}
-            >
-              Start deploying
-              <svg
-                viewBox="0 0 16 16"
-                fill="none"
-                style={{ width: 16, height: 16, transition: 'transform 0.2s' }}
-              >
-                <path
-                  d="M3 8h10m0 0L9 4m4 4-4 4"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </Link>
+            <PrimaryCtaLink size="md" className="hero-cta-btn" />
             <motion.a
-              href="https://github.com/psinghal01/Outpost"
+              href={GITHUB_REPO_URL}
               target="_blank"
+              rel="noopener noreferrer"
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               className="hero-cta-btn"

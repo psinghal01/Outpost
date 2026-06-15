@@ -1,10 +1,20 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { FadeUp, SectionLabel } from './LandingHelpers';
+import { DoubleBorderCard, FadeUp, SectionLabel } from './LandingHelpers';
 import { useReveal } from './useReveal';
 
 // ─── Comparison Card (Versus style) ──────────────────────────────────────────
-export function ComparisonCard({ versus, criticism, outpost, delay = 0 }: any) {
+function ComparisonCard({
+  versus,
+  criticism,
+  outpost,
+  delay = 0,
+}: {
+  versus: string;
+  criticism: string;
+  outpost: string;
+  delay?: number;
+}) {
   const [ref, inView] = useReveal();
   return (
     <motion.div
@@ -12,22 +22,10 @@ export function ComparisonCard({ versus, criticism, outpost, delay = 0 }: any) {
       initial={{ opacity: 0, y: 10 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.55, delay, ease: [0.16, 1, 0.3, 1] }}
-      style={{
-        borderRadius: 14,
-        border: '1px solid var(--border-card)',
-        background: 'var(--bg-card)',
-        padding: 6,
-        backdropFilter: 'blur(4px)',
-      }}
     >
-      <div
-        style={{
-          display: 'grid',
-          overflow: 'hidden',
-          borderRadius: 8,
-          border: '1px solid var(--border-card)',
-          background: 'var(--bg-card-inner)',
-        }}
+      <DoubleBorderCard
+        outerStyle={{ backdropFilter: 'blur(4px)' }}
+        innerStyle={{ display: 'grid', overflow: 'hidden' }}
       >
         {/* Top half: versus */}
         <div style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', padding: 20 }}>
@@ -70,13 +68,13 @@ export function ComparisonCard({ versus, criticism, outpost, delay = 0 }: any) {
             {outpost}
           </p>
         </div>
-      </div>
+      </DoubleBorderCard>
     </motion.div>
   );
 }
 
 // ─── Comparison Table ────────────────────────────────────────────────────────
-export function ComparisonTable() {
+function ComparisonTable() {
   const [ref, inView] = useReveal(0.1);
   const rows = [
     { feature: 'One-click GitHub deploy', outpost: true, manual: false, others: 'partial' },

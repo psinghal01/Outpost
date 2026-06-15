@@ -1,8 +1,35 @@
-import React from 'react';
+import React, { Component } from 'react';
 import { motion } from 'motion/react';
+import { Link } from 'react-router-dom';
 import { useReveal } from './useReveal';
 
-export const FadeUp = ({ children, delay = 0, className = '', style = {} }: any) => {
+export class CanvasErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError(): { hasError: boolean } {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+export const FadeUp = ({
+  children,
+  delay = 0,
+  className = '',
+  style = {},
+}: {
+  children: React.ReactNode;
+  delay?: number;
+  className?: string;
+  style?: React.CSSProperties;
+}) => {
   const [ref, inView] = useReveal();
   return (
     <motion.div
@@ -39,7 +66,13 @@ export const RailLine = () => (
 );
 
 // ─── Rail Container (vertical dashed borders on left/right) ──────────────────
-export const RailContainer = ({ children, style = {} }: any) => (
+export const RailContainer = ({
+  children,
+  style = {},
+}: {
+  children: React.ReactNode;
+  style?: React.CSSProperties;
+}) => (
   <div
     className="landingmain-container"
     style={{
@@ -101,3 +134,233 @@ export const SectionLabel = ({ text }: { text: string }) => (
     {text}
   </span>
 );
+
+export const CTA_SHADOW =
+  '0 32px 64px -16px #0006, 0 16px 32px -8px #0006, 0 8px 16px -4px #0004, 0 4px 8px -2px #0004, 0 -8px 16px -1px #0003, 0 2px 4px -1px #0004, 0 0 0 1px #000, inset 0 0 0 1px #e58efa14, inset 0 1px rgba(200, 153, 248, 0.94)';
+
+export function ArrowRightIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" style={{ width: size, height: size }}>
+      <path
+        d="M3 8h10m0 0L9 4m4 4-4 4"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function PrimaryCtaLink({
+  label = 'Start deploying',
+  size = 'sm',
+  fullWidth = false,
+  className,
+  onClick,
+}: {
+  label?: string;
+  size?: 'sm' | 'md';
+  fullWidth?: boolean;
+  className?: string;
+  onClick?: () => void;
+}) {
+  const isMd = size === 'md';
+  return (
+    <Link
+      to="/deploy"
+      {...(className ? { className } : {})}
+      {...(onClick ? { onClick } : {})}
+      style={{
+        display: fullWidth ? 'flex' : 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: isMd || fullWidth ? 8 : 6,
+        border: 'none',
+        borderRadius: 6,
+        boxShadow: CTA_SHADOW,
+        background: 'var(--primary)',
+        padding: fullWidth ? '12px' : isMd ? '12px 24px' : '7px 14px',
+        fontSize: fullWidth ? 13 : isMd ? 14 : 12,
+        fontWeight: fullWidth ? 600 : 500,
+        color: '#000',
+        textDecoration: 'none',
+        transition: 'all 0.2s ease',
+        fontFamily: 'var(--font-body)',
+      }}
+      onMouseEnter={
+        fullWidth
+          ? undefined
+          : (e) => {
+              e.currentTarget.style.background = isMd ? 'var(--primary-dim)' : '#ac6ef4';
+              e.currentTarget.style.transform = 'translateY(-2px)';
+            }
+      }
+      onMouseLeave={
+        fullWidth
+          ? undefined
+          : (e) => {
+              e.currentTarget.style.background = 'var(--primary)';
+              e.currentTarget.style.transform = 'none';
+            }
+      }
+    >
+      {label}
+      <ArrowRightIcon size={isMd ? 16 : 14} />
+    </Link>
+  );
+}
+
+export function BracketCard({
+  children,
+  borderColor = 'var(--border)',
+  background = 'var(--bg-card)',
+  innerBorderColor = 'var(--border-card)',
+  innerPadding = 'clamp(16px, 4vw, 28px) clamp(14px, 3vw, 24px)',
+  outerStyle,
+  innerStyle,
+}: {
+  children: React.ReactNode;
+  borderColor?: string;
+  background?: string;
+  innerBorderColor?: string;
+  innerPadding?: string;
+  outerStyle?: React.CSSProperties;
+  innerStyle?: React.CSSProperties;
+}) {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        borderRadius: 20,
+        border: `1px solid ${borderColor}`,
+        background,
+        padding: 8,
+        backdropFilter: 'blur(12px)',
+        ...outerStyle,
+      }}
+    >
+      <CornerBracket style={{ top: -6, left: -6 }} rotate={0} />
+      <CornerBracket style={{ top: -6, right: -6 }} rotate={90} />
+      <CornerBracket style={{ bottom: -6, left: -6 }} rotate={-90} />
+      <CornerBracket style={{ bottom: -6, right: -6 }} rotate={180} />
+
+      <div
+        style={{
+          borderRadius: 14,
+          border: `1px solid ${innerBorderColor}`,
+          background: 'var(--bg-card-inner)',
+          padding: innerPadding,
+          ...innerStyle,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function DoubleBorderCard({
+  children,
+  outerStyle,
+  innerStyle,
+  onMouseEnter,
+  onMouseLeave,
+}: {
+  children: React.ReactNode;
+  outerStyle?: React.CSSProperties;
+  innerStyle?: React.CSSProperties;
+  onMouseEnter?: React.MouseEventHandler<HTMLDivElement>;
+  onMouseLeave?: React.MouseEventHandler<HTMLDivElement>;
+}) {
+  return (
+    <div
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      style={{
+        borderRadius: 14,
+        border: '1px solid var(--border-card)',
+        background: 'var(--bg-card)',
+        padding: 6,
+        ...outerStyle,
+      }}
+    >
+      <div
+        style={{
+          borderRadius: 8,
+          border: '1px solid var(--border-card)',
+          background: 'var(--bg-card-inner)',
+          ...innerStyle,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function TerminalHeader({
+  title,
+  rightText,
+  dotSize = 10,
+}: {
+  title: string;
+  rightText?: string;
+  dotSize?: number;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        background: 'rgba(255,255,255,0.015)',
+        padding: '10px 14px',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span
+          style={{
+            width: dotSize,
+            height: dotSize,
+            borderRadius: '50%',
+            background: 'var(--primary-dim)',
+          }}
+        />
+        <span
+          style={{
+            width: dotSize,
+            height: dotSize,
+            borderRadius: '50%',
+            background: 'var(--text-faint)',
+          }}
+        />
+        <span
+          style={{
+            width: dotSize,
+            height: dotSize,
+            borderRadius: '50%',
+            background: 'rgba(255,255,255,0.08)',
+          }}
+        />
+      </div>
+      <span
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: rightText ? 10 : 9,
+          letterSpacing: '0.15em',
+          color: 'var(--text-faint)',
+          textTransform: 'uppercase',
+        }}
+      >
+        {title}
+      </span>
+      {rightText ? (
+        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--text-faint)' }}>
+          {rightText}
+        </span>
+      ) : null}
+    </div>
+  );
+}

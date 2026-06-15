@@ -1,5 +1,5 @@
 import React from 'react';
-import { FadeUp, SectionLabel } from './LandingHelpers';
+import { DoubleBorderCard, FadeUp, SectionLabel } from './LandingHelpers';
 
 // ─── Ticker ──────────────────────────────────────────────────────────────────
 export function Ticker() {
@@ -100,13 +100,14 @@ export default function LandingTechStack() {
           { name: 'PM2', role: 'Process manager' },
         ].map((tech, i) => (
           <FadeUp key={tech.name} delay={i * 0.05}>
-            <div
-              style={{
-                borderRadius: 14,
-                border: '1px solid var(--border-card)',
-                background: 'var(--bg-card)',
+            <DoubleBorderCard
+              outerStyle={{
                 padding: 8,
                 transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+              innerStyle={{
+                padding: '24px 16px',
+                textAlign: 'center',
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.borderColor = 'var(--primary-dim)';
@@ -121,35 +122,25 @@ export default function LandingTechStack() {
             >
               <div
                 style={{
-                  borderRadius: 8,
-                  border: '1px solid var(--border-card)',
-                  background: 'var(--bg-card-inner)',
-                  padding: '24px 16px',
-                  textAlign: 'center',
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 16,
+                  fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  marginBottom: 6,
                 }}
               >
-                <div
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 16,
-                    fontWeight: 600,
-                    color: 'var(--text-primary)',
-                    marginBottom: 6,
-                  }}
-                >
-                  {tech.name}
-                </div>
-                <div
-                  style={{
-                    fontSize: 13,
-                    color: 'var(--text-muted)',
-                    fontFamily: 'var(--font-body)',
-                  }}
-                >
-                  {tech.role}
-                </div>
+                {tech.name}
               </div>
-            </div>
+              <div
+                style={{
+                  fontSize: 13,
+                  color: 'var(--text-muted)',
+                  fontFamily: 'var(--font-body)',
+                }}
+              >
+                {tech.role}
+              </div>
+            </DoubleBorderCard>
           </FadeUp>
         ))}
       </div>

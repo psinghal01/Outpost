@@ -5,13 +5,15 @@
   "description": "Outpost - Decentralized auto-deployment platform",
   "workspaces": [
     "frontend",
-    "uploadService",
-    "deployService",
-    "reqHandler"
+    "backend/shared",
+    "backend/api",
+    "backend/worker",
+    "backend/proxy"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build -w backend/shared && npm run build --workspaces --if-present",
+    "test": "npm run build && npm run test --workspaces --if-present",
+    "typecheck": "npm run build -w backend/shared && npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

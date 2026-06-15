@@ -4,61 +4,97 @@ services:
     container_name: outpost-redis
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - '${REDIS_PORT:-6379}:6379'
     volumes:
       - redis-data:/data
+    networks:
+      - outpost-net
     healthcheck:
       test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 5
 
-  upload-service:
-    build:
-      context: ./uploadService
-      dockerfile: Dockerfile
-    container_name: outpost-upload-service
+  postgres:
+    image: postgres:16-alpine
+    container_name: outpost-postgres
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      - '${POSTGRES_PORT:-5432}:5432'
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-outpost}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-outpost}
+      - POSTGRES_DB=${POSTGRES_DB:-outpost}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - outpost-net
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-outpost} -d ${POSTGRES_DB:-outpost}']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: api/Dockerfile
+    container_name: outpost-api
+    restart: unless-stopped
+    ports:
+      - '${API_PORT:-3000}:3000'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     environment:
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=${DOCKER_REDIS_URL:-redis://redis:6379}
+      - DATABASE_URL=${DOCKER_DATABASE_URL:-postgresql://outpost:outpost@postgres:5432/outpost}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
       - ACCESS=${ACCESS}
       - SECRET=${SECRET}
       - ENDPOINT=${ENDPOINT}
       - BUCKET=${BUCKET:-outpost}
+      - DEPLOY_BASE_DOMAIN=${DEPLOY_BASE_DOMAIN:-localhost:3001}
+      - DEPLOY_PROTOCOL=${DEPLOY_PROTOCOL:-http}
+    networks:
+      - outpost-net
     depends_on:
       redis:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
 
-  deploy-service:
+  worker:
     build:
-      context: ./deployService
-      dockerfile: Dockerfile
-    container_name: outpost-deploy-service
+      context: ./backend
+      dockerfile: worker/Dockerfile
+    container_name: outpost-worker
     restart: unless-stopped
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     environment:
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=${DOCKER_REDIS_URL:-redis://redis:6379}
+      - DATABASE_URL=${DOCKER_DATABASE_URL:-postgresql://outpost:outpost@postgres:5432/outpost}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
       - ACCESS=${ACCESS}
       - SECRET=${SECRET}
       - ENDPOINT=${ENDPOINT}
       - BUCKET=${BUCKET:-outpost}
+    networks:
+      - outpost-net
     depends_on:
       redis:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
 
-  req-handler:
+  proxy:
     build:
-      context: ./reqHandler
-      dockerfile: Dockerfile
-    container_name: outpost-req-handler
+      context: ./backend
+      dockerfile: proxy/Dockerfile
+    container_name: outpost-proxy
     restart: unless-stopped
     ports:
-      - '3001:3001'
+      - '${PROXY_PORT:-3001}:3001'
     extra_hosts:
       - 'host.docker.internal:host-gateway'
     environment:
@@ -66,6 +102,10 @@ services:
       - SECRET=${SECRET}
       - ENDPOINT=${ENDPOINT}
       - BUCKET=${BUCKET:-outpost}
+      - DEPLOY_BASE_DOMAIN=${DEPLOY_BASE_DOMAIN:-localhost:3001}
+      - DEPLOY_PROTOCOL=${DEPLOY_PROTOCOL:-http}
+    networks:
+      - outpost-net
 
   frontend:
     build:
@@ -74,11 +114,20 @@ services:
     container_name: outpost-frontend
     restart: unless-stopped
     ports:
-      - '5173:5173'
+      - '${FRONTEND_PORT:-5173}:5173'
     environment:
-      - VITE_BACKEND_UPLOAD_URL=http://localhost:3000
+      - VITE_BACKEND_UPLOAD_URL=${VITE_BACKEND_UPLOAD_URL:-http://localhost:3000}
+      - VITE_DEPLOY_BASE_DOMAIN=${VITE_DEPLOY_BASE_DOMAIN:-localhost:3001}
+      - VITE_DEPLOY_PROTOCOL=${VITE_DEPLOY_PROTOCOL:-${DEPLOY_PROTOCOL:-http}}
+    networks:
+      - outpost-net
     depends_on:
-      - upload-service
+      - api
+
+networks:
+  outpost-net:
+    name: outpost-net
 
 volumes:
   redis-data:
+  postgres-data:

@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { motion } from 'motion/react';
+import { lazy, Suspense } from 'react';
 import './landing/landingmain.css';
 import LandingNav from './landing/LandingNav';
 import LandingHero from './landing/LandingHero';
@@ -9,38 +8,21 @@ import LandingHowItWorks from './landing/LandingHowItWorks';
 import LandingTechStack, { Ticker } from './landing/LandingTechStack';
 import LandingFAQ from './landing/LandingFAQ';
 import LandingFooter from './landing/LandingFooter';
-import ColorBends from './ColorBends';
-import DotField from './DotField';
-import { RailLine, RailContainer, FadeUp, SectionLabel } from './landing/LandingHelpers';
+import {
+  CanvasErrorBoundary,
+  RailLine,
+  RailContainer,
+  FadeUp,
+  SectionLabel,
+  PrimaryCtaLink,
+} from './landing/LandingHelpers';
+import { useLandingBodyClass } from './landing/useReveal';
+
+const ColorBends = lazy(() => import('./ColorBends'));
+const DotField = lazy(() => import('./DotField'));
 
 export default function OutpostLanding() {
-  useEffect(() => {
-    document.body.classList.add('landing-main-active');
-    document.documentElement.classList.add('landing-main-active');
-
-    // Dynamic scrollbar visibility: show only on scroll
-    let scrollTimeout: ReturnType<typeof setTimeout>;
-    const handleScroll = () => {
-      document.body.classList.add('is-scrolling');
-      document.documentElement.classList.add('is-scrolling');
-      clearTimeout(scrollTimeout);
-      scrollTimeout = setTimeout(() => {
-        document.body.classList.remove('is-scrolling');
-        document.documentElement.classList.remove('is-scrolling');
-      }, 1000);
-    };
-
-    window.addEventListener('scroll', handleScroll, { capture: true, passive: true });
-
-    return () => {
-      document.body.classList.remove('landing-main-active');
-      document.documentElement.classList.remove('landing-main-active');
-      document.body.classList.remove('is-scrolling');
-      document.documentElement.classList.remove('is-scrolling');
-      window.removeEventListener('scroll', handleScroll, { capture: true });
-      clearTimeout(scrollTimeout);
-    };
-  }, []);
+  useLandingBodyClass(true);
 
   return (
     <div
@@ -66,36 +48,40 @@ export default function OutpostLanding() {
         >
           {/* Background layer scoped strictly to the Hero section */}
           <div style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }}>
-            <ColorBends
-              colors={['#A855F7', '#8a5cff']}
-              rotation={90}
-              speed={0.2}
-              scale={1}
-              frequency={1}
-              warpStrength={1}
-              mouseInfluence={1}
-              noise={0.15}
-              parallax={0.5}
-              iterations={1}
-              intensity={1}
-              bandWidth={6}
-              transparent
-              autoRotate={0}
-            />
-            <DotField
-              dotRadius={1.5}
-              dotSpacing={14}
-              bulgeStrength={67}
-              glowRadius={160}
-              sparkle={false}
-              waveAmplitude={0}
-              cursorRadius={500}
-              cursorForce={0.1}
-              bulgeOnly
-              gradientFrom="#A855F7"
-              gradientTo="#B497CF"
-              glowColor="#120F17"
-            />
+            <CanvasErrorBoundary>
+              <Suspense fallback={null}>
+                <ColorBends
+                  colors={['#A855F7', '#8a5cff']}
+                  rotation={90}
+                  speed={0.2}
+                  scale={1}
+                  frequency={1}
+                  warpStrength={1}
+                  mouseInfluence={1}
+                  noise={0.15}
+                  parallax={0.5}
+                  iterations={1}
+                  intensity={1}
+                  bandWidth={6}
+                  transparent
+                  autoRotate={0}
+                />
+                <DotField
+                  dotRadius={1.5}
+                  dotSpacing={14}
+                  bulgeStrength={67}
+                  glowRadius={160}
+                  sparkle={false}
+                  waveAmplitude={0}
+                  cursorRadius={500}
+                  cursorForce={0.1}
+                  bulgeOnly
+                  gradientFrom="#A855F7"
+                  gradientTo="#B497CF"
+                  glowColor="#120F17"
+                />
+              </Suspense>
+            </CanvasErrorBoundary>
           </div>
 
           {/* Hero Content Container */}
@@ -208,29 +194,7 @@ export default function OutpostLanding() {
               >
                 Join students, indie hackers, and startup builders who ship faster with Outpost.
               </p>
-              <motion.a
-                href="/deploy"
-                whileHover={{ scale: 1.04, boxShadow: '0 0 48px rgba(192,132,252,0.3)' }}
-                whileTap={{ scale: 0.97 }}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  background: 'var(--primary)',
-                  color: '#000',
-                  border: 'none',
-                  borderRadius: 10,
-                  padding: '11px 25px',
-                  fontSize: 15,
-                  fontFamily: 'var(--font-body)',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  letterSpacing: '-0.01em',
-                  textDecoration: 'none',
-                }}
-              >
-                Start deploying →
-              </motion.a>
+              <PrimaryCtaLink size="md" />
             </FadeUp>
           </section>
         </RailContainer>

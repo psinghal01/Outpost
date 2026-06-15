@@ -25,7 +25,7 @@ const faqs = [
   },
 ];
 
-export function FAQ() {
+function FAQ() {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>

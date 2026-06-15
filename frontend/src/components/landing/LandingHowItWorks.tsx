@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FadeUp, SectionLabel } from './LandingHelpers';
+import { DoubleBorderCard, FadeUp, SectionLabel } from './LandingHelpers';
 
 // ─── Step Highlights Mapping ────────────────────────────────────────────────
 const stepHighlights: Record<string, { nodes: string[]; edges: string[] }> = {
@@ -21,6 +21,7 @@ const stepHighlights: Record<string, { nodes: string[]; edges: string[] }> = {
       'worker-to-redis',
       'worker-to-r2',
       'worker-to-shell',
+      'shell-to-worker',
       'user-to-router',
       'router-to-r2',
       'uploader-to-fe-get',
@@ -29,8 +30,8 @@ const stepHighlights: Record<string, { nodes: string[]; edges: string[] }> = {
 };
 
 // ─── SVG Feather Icons ──────────────────────────────────────────────────────
-const Icons = {
-  Developer: (
+function IconSvg({ children }: { children: React.ReactNode }) {
+  return (
     <svg
       width="20"
       height="20"
@@ -39,37 +40,31 @@ const Icons = {
       stroke="currentColor"
       strokeWidth="1.5"
     >
+      {children}
+    </svg>
+  );
+}
+
+const Icons = {
+  Developer: (
+    <IconSvg>
       <path
         d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <circle cx="12" cy="7" r="4" />
-    </svg>
+    </IconSvg>
   ),
   Frontend: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <rect x="2" y="3" width="20" height="14" rx="2" />
       <path d="M8 21h8" strokeLinecap="round" />
       <path d="M12 17v4" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   ),
   Uploader: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <path
         d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"
         strokeLinecap="round"
@@ -77,109 +72,60 @@ const Icons = {
       />
       <polyline points="17 8 12 3 7 8" strokeLinecap="round" strokeLinejoin="round" />
       <line x1="12" y1="3" x2="12" y2="15" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   ),
   LocalDisk: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <path
         d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-    </svg>
+    </IconSvg>
   ),
   Redis: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <ellipse cx="12" cy="5" rx="9" ry="3" />
       <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
       <path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3" />
-    </svg>
+    </IconSvg>
   ),
   R2: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <path
         d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-    </svg>
+    </IconSvg>
   ),
   Worker: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <rect x="4" y="4" width="16" height="16" rx="2" />
       <path d="M9 9h6v6H9z" />
       <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   ),
   Shell: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <polyline points="7 8 11 12 7 16" strokeLinecap="round" strokeLinejoin="round" />
       <line x1="13" y1="16" x2="17" y2="16" strokeLinecap="round" />
-    </svg>
+    </IconSvg>
   ),
   Router: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <rect x="16" y="16" width="6" height="6" rx="1" />
       <rect x="2" y="16" width="6" height="6" rx="1" />
       <rect x="9" y="2" width="6" height="6" rx="1" />
       <path d="M12 8v4M12 12H5v4M12 12h7v4" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    </IconSvg>
   ),
   EndUser: (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-    >
+    <IconSvg>
       <circle cx="12" cy="12" r="10" />
       <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-    </svg>
+    </IconSvg>
   ),
 };
 
@@ -233,25 +179,21 @@ export function PipelineSteps({
             <div
               onMouseEnter={() => setHoveredStep(step.num)}
               onMouseLeave={() => setHoveredStep(null)}
-              style={{
-                borderRadius: 14,
-                border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-card)',
-                background: isActive ? 'var(--primary-glow)' : 'var(--bg-card)',
-                padding: 6,
-                minHeight: 192,
-                transform: isActive ? 'translateY(-4px)' : 'none',
-                boxShadow: isActive ? '0 8px 30px rgba(192, 132, 252, 0.08)' : 'none',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                cursor: 'pointer',
-              }}
             >
-              <div
-                style={{
-                  borderRadius: 8,
+              <DoubleBorderCard
+                outerStyle={{
+                  border: isActive ? '1px solid var(--primary)' : '1px solid var(--border-card)',
+                  background: isActive ? 'var(--primary-glow)' : 'var(--bg-card)',
+                  minHeight: 192,
+                  transform: isActive ? 'translateY(-4px)' : 'none',
+                  boxShadow: isActive ? '0 8px 30px rgba(192, 132, 252, 0.08)' : 'none',
+                  transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                  cursor: 'pointer',
+                }}
+                innerStyle={{
                   border: isActive
                     ? '1px solid var(--primary-dim)'
                     : '1px solid var(--border-card)',
-                  background: 'var(--bg-card-inner)',
                   padding: 20,
                   height: '100%',
                   minHeight: 176,
@@ -310,7 +252,7 @@ export function PipelineSteps({
                 >
                   {step.desc}
                 </p>
-              </div>
+              </DoubleBorderCard>
             </div>
           </FadeUp>
         );
@@ -320,38 +262,22 @@ export function PipelineSteps({
 }
 
 // ─── Interactive SVG Architecture Diagram ───────────────────────────────────
-export function ArchitectureDiagram({
-  hoveredStep,
-  setHoveredStep,
+function SubgraphFrame({
+  x,
+  y,
+  width,
+  height,
+  title,
+  isActive,
 }: {
-  hoveredStep: string | null;
-  setHoveredStep: (step: string | null) => void;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  title: string;
+  isActive: boolean;
 }) {
-  const activeNodes = hoveredStep ? stepHighlights[hoveredStep]?.nodes || [] : [];
-  const activeEdges = hoveredStep ? stepHighlights[hoveredStep]?.edges || [] : [];
-
-  const isNodeActive = (nodeId: string) => activeNodes.includes(nodeId);
-  const isEdgeActive = (edgeId: string) => activeEdges.includes(edgeId);
-
-  // Subgraph frame active checking
-  const isWorkerFrameActive = isNodeActive('worker') || isNodeActive('shell');
-  const isRouterFrameActive = isNodeActive('router') || isNodeActive('end-user');
-
-  const SubgraphFrame = ({
-    x,
-    y,
-    width,
-    height,
-    title,
-    isActive,
-  }: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-    title: string;
-    isActive: boolean;
-  }) => (
+  return (
     <g>
       <rect
         x={x}
@@ -382,18 +308,181 @@ export function ArchitectureDiagram({
       </text>
     </g>
   );
+}
 
-  const Node = ({
-    id,
-    x,
-    y,
-    width,
-    height,
-    title,
-    subtext,
-    icon,
-    stepId,
-  }: {
+function DiagramNode({
+  x,
+  y,
+  width,
+  height,
+  title,
+  subtext,
+  icon,
+  stepId,
+  isActive,
+  onHover,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  title: string;
+  subtext: string;
+  icon: React.ReactNode;
+  stepId: string;
+  isActive: boolean;
+  onHover: (step: string | null) => void;
+}) {
+  return (
+    <g
+      onMouseEnter={() => onHover(stepId)}
+      onMouseLeave={() => onHover(null)}
+      style={{ cursor: 'pointer' }}
+    >
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={8}
+        fill={isActive ? 'var(--primary-glow)' : 'rgba(9, 9, 11, 0.9)'}
+        stroke={isActive ? 'var(--primary)' : 'var(--border-card)'}
+        strokeWidth={isActive ? 1.5 : 1}
+        style={{
+          transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      />
+      {isActive && (
+        <rect x={x + 1} y={y + 1} width={width - 2} height={3} rx={1.5} fill="var(--primary)" />
+      )}
+      <g
+        transform={`translate(${x + 16}, ${y + (height - 20) / 2})`}
+        style={{
+          color: isActive ? 'var(--primary)' : 'var(--text-muted)',
+          transition: 'color 0.3s',
+        }}
+      >
+        {icon}
+      </g>
+      <text
+        x={x + 48}
+        y={y + 24}
+        fill="var(--text-primary)"
+        style={{
+          fontFamily: 'var(--font-body)',
+          fontSize: 11,
+          fontWeight: 600,
+          userSelect: 'none',
+        }}
+      >
+        {title}
+      </text>
+      <text
+        x={x + 48}
+        y={y + 40}
+        fill="var(--text-muted)"
+        style={{
+          fontFamily: 'var(--font-mono)',
+          fontSize: 8.5,
+          userSelect: 'none',
+        }}
+      >
+        {subtext}
+      </text>
+    </g>
+  );
+}
+
+function FlowLine({
+  path,
+  label,
+  labelX,
+  labelY,
+  reverse = false,
+  isActive,
+}: {
+  path: string;
+  label?: string;
+  labelX?: number;
+  labelY?: number;
+  reverse?: boolean;
+  isActive: boolean;
+}) {
+  return (
+    <g>
+      <path
+        d={path}
+        fill="none"
+        stroke={isActive ? 'rgba(192, 132, 252, 0.3)' : 'rgba(255, 255, 255, 0.04)'}
+        strokeWidth={isActive ? 2 : 1}
+        style={{
+          transition: 'all 0.3s ease',
+        }}
+        markerEnd={isActive ? 'url(#arrow-active)' : 'url(#arrow)'}
+      />
+      {isActive && (
+        <path
+          d={path}
+          fill="none"
+          stroke="var(--primary)"
+          strokeWidth={2}
+          className={reverse ? 'flow-line-reverse' : 'flow-line'}
+          strokeLinecap="round"
+        />
+      )}
+      {label && labelX && labelY && (
+        <g style={{ transition: 'opacity 0.3s ease' }}>
+          <rect
+            x={labelX - (label.length * 4.5) / 2 - 8}
+            y={labelY - 9}
+            width={label.length * 4.5 + 16}
+            height={16}
+            rx={4}
+            fill="var(--bg)"
+            stroke={isActive ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.02)'}
+            strokeWidth={1}
+            style={{ transition: 'all 0.3s ease' }}
+          />
+          <text
+            x={labelX}
+            y={labelY + 2}
+            textAnchor="middle"
+            fill={isActive ? 'var(--primary)' : 'var(--text-muted)'}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 8,
+              letterSpacing: '0.02em',
+              fontWeight: isActive ? 600 : 400,
+              userSelect: 'none',
+              transition: 'fill 0.3s ease',
+            }}
+          >
+            {label}
+          </text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function ArchitectureDiagram({
+  hoveredStep,
+  setHoveredStep,
+}: {
+  hoveredStep: string | null;
+  setHoveredStep: (step: string | null) => void;
+}) {
+  const activeNodes = hoveredStep ? stepHighlights[hoveredStep]?.nodes || [] : [];
+  const activeEdges = hoveredStep ? stepHighlights[hoveredStep]?.edges || [] : [];
+
+  const isNodeActive = (nodeId: string) => activeNodes.includes(nodeId);
+  const isEdgeActive = (edgeId: string) => activeEdges.includes(edgeId);
+
+  // Subgraph frame active checking
+  const isWorkerFrameActive = isNodeActive('worker') || isNodeActive('shell');
+  const isRouterFrameActive = isNodeActive('router') || isNodeActive('end-user');
+
+  const Node = (props: {
     id: string;
     x: number;
     y: number;
@@ -403,140 +492,16 @@ export function ArchitectureDiagram({
     subtext: string;
     icon: React.ReactNode;
     stepId: string;
-  }) => {
-    const isActive = isNodeActive(id);
-    return (
-      <g
-        onMouseEnter={() => setHoveredStep(stepId)}
-        onMouseLeave={() => setHoveredStep(null)}
-        style={{ cursor: 'pointer' }}
-      >
-        <rect
-          x={x}
-          y={y}
-          width={width}
-          height={height}
-          rx={8}
-          fill={isActive ? 'var(--primary-glow)' : 'rgba(9, 9, 11, 0.9)'}
-          stroke={isActive ? 'var(--primary)' : 'var(--border-card)'}
-          strokeWidth={isActive ? 1.5 : 1}
-          style={{
-            transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-          }}
-        />
-        {isActive && (
-          <rect x={x + 1} y={y + 1} width={width - 2} height={3} rx={1.5} fill="var(--primary)" />
-        )}
-        <g
-          transform={`translate(${x + 16}, ${y + (height - 20) / 2})`}
-          style={{
-            color: isActive ? 'var(--primary)' : 'var(--text-muted)',
-            transition: 'color 0.3s',
-          }}
-        >
-          {icon}
-        </g>
-        <text
-          x={x + 48}
-          y={y + 24}
-          fill="var(--text-primary)"
-          style={{
-            fontFamily: 'var(--font-body)',
-            fontSize: 11,
-            fontWeight: 600,
-            userSelect: 'none',
-          }}
-        >
-          {title}
-        </text>
-        <text
-          x={x + 48}
-          y={y + 40}
-          fill="var(--text-muted)"
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 8.5,
-            userSelect: 'none',
-          }}
-        >
-          {subtext}
-        </text>
-      </g>
-    );
-  };
+  }) => <DiagramNode {...props} isActive={isNodeActive(props.id)} onHover={setHoveredStep} />;
 
-  const FlowLine = ({
-    id,
-    path,
-    label,
-    labelX,
-    labelY,
-    reverse = false,
-  }: {
+  const Edge = (props: {
     id: string;
     path: string;
     label?: string;
     labelX?: number;
     labelY?: number;
     reverse?: boolean;
-  }) => {
-    const isActive = isEdgeActive(id);
-    return (
-      <g>
-        <path
-          d={path}
-          fill="none"
-          stroke={isActive ? 'rgba(192, 132, 252, 0.3)' : 'rgba(255, 255, 255, 0.04)'}
-          strokeWidth={isActive ? 2 : 1}
-          style={{
-            transition: 'all 0.3s ease',
-          }}
-          markerEnd={isActive ? 'url(#arrow-active)' : 'url(#arrow)'}
-        />
-        {isActive && (
-          <path
-            d={path}
-            fill="none"
-            stroke="var(--primary)"
-            strokeWidth={2}
-            className={reverse ? 'flow-line-reverse' : 'flow-line'}
-            strokeLinecap="round"
-          />
-        )}
-        {label && labelX && labelY && (
-          <g style={{ transition: 'opacity 0.3s ease' }}>
-            <rect
-              x={labelX - (label.length * 4.5) / 2 - 8}
-              y={labelY - 9}
-              width={label.length * 4.5 + 16}
-              height={16}
-              rx={4}
-              fill="#09090b"
-              stroke={isActive ? 'rgba(192, 132, 252, 0.2)' : 'rgba(255, 255, 255, 0.02)'}
-              strokeWidth={1}
-              style={{ transition: 'all 0.3s ease' }}
-            />
-            <text
-              x={labelX}
-              y={labelY + 2}
-              textAnchor="middle"
-              fill={isActive ? 'var(--primary)' : 'var(--text-muted)'}
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 8,
-                letterSpacing: '0.02em',
-                fontWeight: isActive ? 600 : 400,
-                userSelect: 'none',
-                transition: 'fill 0.3s ease',
-              }}
-            >
-              {label}
-            </text>
-          </g>
-        )}
-      </g>
-    );
-  };
+  }) => <FlowLine {...props} isActive={isEdgeActive(props.id)} />;
 
   return (
     <div style={{ width: '100%', overflowX: 'auto', padding: '16px 0' }}>
@@ -615,21 +580,21 @@ export function ArchitectureDiagram({
         />
 
         {/* ─── Flow Lines ─── */}
-        <FlowLine
+        <Edge
           id="dev-to-fe"
           path="M 190 100 H 290"
           label="Paste Git URL"
           labelX={240}
           labelY={85}
         />
-        <FlowLine
+        <Edge
           id="fe-to-uploader-post"
           path="M 460 90 H 580"
           label="POST /deploy"
           labelX={520}
           labelY={72}
         />
-        <FlowLine
+        <Edge
           id="uploader-to-fe-get"
           path="M 580 110 H 460"
           label="GET logs/status"
@@ -637,21 +602,21 @@ export function ArchitectureDiagram({
           labelY={128}
           reverse={true}
         />
-        <FlowLine
+        <Edge
           id="uploader-to-disk"
           path="M 665 130 V 200"
           label="Git Clone"
           labelX={715}
           labelY={165}
         />
-        <FlowLine
+        <Edge
           id="uploader-to-redis"
           path="M 750 100 H 870 V 205 H 930"
           label="Push Job ID"
           labelX={810}
           labelY={85}
         />
-        <FlowLine
+        <Edge
           id="uploader-to-r2"
           path="M 750 100 H 885 V 365 H 930"
           label="Upload Source"
@@ -659,7 +624,7 @@ export function ArchitectureDiagram({
           labelY={280}
         />
 
-        <FlowLine
+        <Edge
           id="worker-to-redis"
           path="M 755 365 H 860 V 220 H 930"
           label="brPop queue"
@@ -667,21 +632,21 @@ export function ArchitectureDiagram({
           labelY={350}
           reverse={true}
         />
-        <FlowLine
+        <Edge
           id="worker-to-r2"
           path="M 755 385 H 930"
           label="Download Source / Upload dist"
           labelX={842}
           labelY={373}
         />
-        <FlowLine
+        <Edge
           id="worker-to-shell"
           path="M 625 410 V 505"
           label="Spawn Build"
           labelX={580}
           labelY={457}
         />
-        <FlowLine
+        <Edge
           id="shell-to-worker"
           path="M 705 505 V 410"
           label="Live logs"
@@ -690,14 +655,14 @@ export function ArchitectureDiagram({
           reverse={true}
         />
 
-        <FlowLine
+        <Edge
           id="user-to-router"
           path="M 375 505 V 410"
           label="Visit Sandbox"
           labelX={330}
           labelY={457}
         />
-        <FlowLine
+        <Edge
           id="router-to-r2"
           path="M 465 377 H 510 V 457 H 885 V 365 H 930"
           label="Fetch compiled files"

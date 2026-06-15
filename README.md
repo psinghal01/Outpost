@@ -1,8 +1,10 @@
 # Outpost
 
-Outpost is a local-first, decentralized auto-deployment platform (similar to Vercel/Netlify) featuring a high-performance React operator console, a repository uploader service, an asynchronous build worker pool, and a wildcard subdomain request router.
+![Outpost Hero](docs/outpost-hero.jpg)
 
-The platform is designed to clone Git repositories, automatically execute dependencies installation and build pipelines, stream logs line-by-line in real-time to a dashboard console, and route requests dynamically to compiled static assets from object storage.
+Outpost is a local-first, decentralized auto-deployment platform (similar to Vercel/Netlify) featuring a React operator console and deployments dashboard, a hardened repository uploader API, an asynchronous build worker pool, PostgreSQL deployment persistence with AES-256-GCM encrypted environment variables, and a wildcard subdomain request router.
+
+The platform clones Git repositories (HTTP(S) and SSH with SSRF/DNS-rebinding protection), automatically detects package managers (`npm`, `pnpm`, `yarn`) or runs custom build commands, streams redacted build logs in real time, and serves compiled static assets or SPAs from S3-compatible object storage.
 
 ---
 
@@ -10,24 +12,26 @@ The platform is designed to clone Git repositories, automatically execute depend
 
 ```mermaid
 flowchart TD
-    U[Developer] -->|Paste Git URL| FE[React Frontend]
-    FE -->|POST /deploy| US[Upload Service]
+    U[Developer] -->|Paste Git URL / Env Vars| FE[React Frontend]
+    FE -->|POST /deploy & Dashboard API| US[API Service]
     FE -->|GET /status & /logs| US
-    US -->|Git Clone| FS[Local Disk Storage]
-    US -->|Upload Source Files| R2[(Cloudflare R2 / S3)]
-    US -->|Push Job ID| REDIS[(Redis Queue & Status DB)]
+    US -->|SSRF-Safe Git Clone| FS[Local Temp Disk]
+    US -->|Upload Source output/id/| R2[(Cloudflare R2 / S3)]
+    US -->|Persist Metadata & Encrypted Env| PG[(PostgreSQL)]
+    US -->|Push Job ID & Status| REDIS[(Redis Queue & Logs)]
 
     subgraph Worker [Deploy Worker Pool]
         DS[Deploy Worker] -->|brPop build-queue| REDIS
+        DS -->|Read Build Config & Decrypt Env| PG
         DS -->|Download Source| R2
-        DS -->|Spawn npm install & build| SHELL[Subprocess Shell]
-        SHELL -->|Real-time stdout/stderr| DS
+        DS -->|Spawn install & build| SHELL[Sandboxed Subprocess]
+        SHELL -->|Redacted stdout/stderr| DS
         DS -->|rPush logs & hSet status| REDIS
-        DS -->|Upload dist/ files| R2
+        DS -->|Upload dist/id/ artifacts| R2
     end
 
     subgraph Router [Request Handler]
-        RH[Request Router] -->|GET wildcard subdomain| R2
+        RH[Proxy Router] -->|GET wildcard subdomain| R2
         Client[End User] -->|Visit id.localhost:3001| RH
     end
 ```
@@ -36,39 +40,46 @@ flowchart TD
 
 ## What This Repo Contains
 
-- `frontend/` - React console dashboard with newsreader/mono styling, terminal log widget, and deploy workflows
-- `uploadService/` - Exposes deployment endpoints, handles cloning, S3 uploading, and queuing
-- `deployService/` - Asynchronous queue worker that spawns build environments and uploads compiled assets
-- `reqHandler/` - Wildcard subdomain proxy router streaming active websites from object storage
-- `README.md` - this guide
+- `frontend/` - React 19 console (`/`, `/deploy`, `/dashboard`) with `.env` upload, custom build settings, live log polling, and deployment management
+- `backend/shared/` - Shared S3/R2 client, PostgreSQL store (`db.ts`), AES-256-GCM crypto (`crypto.ts`), Redis helpers, config, types, and utilities
+- `backend/api/` - Express API server with SSRF/DNS-rebinding protection (`validation.ts`, `gitProxy.ts`), rate limiting, cloning, S3 source upload, and dashboard endpoints
+- `backend/worker/` - Asynchronous queue worker with stale-job reaping, secret redaction, package manager detection, and artifact discovery/upload
+- `backend/proxy/` - Wildcard subdomain proxy router with MIME mapping, `ETag`/`Last-Modified` (`304`), `HEAD`, and SPA `index.html` fallback
+- `README.md` - This guide
 
 ---
 
-## Core Flow
+## Core Flow (How Upload, Build & Serving Work)
 
-1. **Submit Repository**: Paste any public frontend GitHub repository URL in the Outpost UI.
-2. **Clone & Source Upload**: The `uploadService` clones the repository locally, strips `.git` metadata/`node_modules`, uploads all source files to Cloudflare R2/S3 under the path `output/<id>/`, and sets status to `uploaded`.
-3. **Queue Task**: The uploader pushes the deployment ID into a Redis queue list (`build-queue`).
-4. **Log Collection**: The backend initiates log tracking, piping status steps directly to a Redis list (`logs:<id>`).
-5. **Worker Execution**: The `deployService` worker pops the ID from Redis, downloads the source files from storage, and spawns subprocesses to run:
-   - `npm install`
-   - `npm run build`
-6. **Live Streaming**: The subprocesses stdout/stderr streams are split by newlines and piped back to Redis `logs:<id>` in real-time. The frontend console polls this endpoint and auto-scrolls the active build outputs.
-7. **Production Upload**: The worker copies the local `dist/` build files, uploads them to `dist/<id>/` in object storage, and updates status to `deployed`.
-8. **Subdomain Proxying**: The user visits the sandbox link (`http://<id>.localhost:3001`). The `reqHandler` extracts the sub-domain identifier, reads the corresponding files from storage, and streams them back to the client.
+1. **Submit Repository**: Paste a public HTTP(S) or SSH Git URL on `/deploy` (optionally setting `installCommand`, `buildCommand`, `outputDir`, and `envVars` or uploading a `.env` file).
+2. **Validate & Reserve ID**: The API (`backend/api`) validates the URL, build config, and env keys (blocking reserved system/secret keys), verifies via DNS that the host does not resolve to private/internal IPs, encrypts `envVars` with AES-256-GCM (`ENCRYPTION_KEY`), and reserves a unique 8-char alphanumeric ID in Redis (`status` hash).
+3. **SSRF-Safe Clone & Source Upload**:
+   - HTTP(S) clones run through an ephemeral localhost proxy (`withSafeGitProxy`) that re-validates DNS at connect time and pins the TCP socket to public IPs.
+   - `node_modules`, `.git`, and symlinks are excluded (`getAllFiles`).
+   - All remaining source files are uploaded to S3/R2 under `output/<id>/...`, and the deployment record is saved in PostgreSQL (`deployments` + `env_vars` tables).
+4. **Queue Build Job**: The API sets Redis status to `uploaded` and pushes `<id>` onto `build-queue`.
+5. **Worker Execution & Live Logs**:
+   - The worker (`backend/worker`) pops `<id>` via `brPop`, tracks a heartbeat in Redis `processing` hash, downloads `output/<id>/` to a temp workspace, and decrypts any stored `envVars` from PostgreSQL.
+   - If `package.json` or custom commands exist, it detects `npm`/`pnpm`/`yarn` (from lockfiles or `packageManager`) and runs install + build inside a sandboxed environment (`buildSandboxedEnv` strips host secrets). Secret values are redacted (`[REDACTED]`) before streaming lines to Redis `logs:<id>`.
+   - **Artifact Upload**:
+     - If a build ran (or an output directory exists), `findDistFolder` locates `outputDir` / `CUSTOM_DIST_DIR` or standard build folders (`dist`, `build`, `build/client`, `out`, `.output/public`, `_site`, monorepo web/frontend/client dirs) and uploads them to `dist/<id>/...`.
+     - For static sites (no `package.json` and no custom commands, or no build script/output), `copyStaticFiles` uploads public files to `dist/<id>/...` while filtering out dotfiles (except `.well-known`), `package.json`, lockfiles, `tsconfig*.json`, and Dockerfiles.
+   - **Cleanup & Status**: The worker atomically marks Redis status `deployed` (unless already marked `failed`), updates PostgreSQL, cleans up local temp files and `output/<id>/` in S3, and sets a 24h TTL on `logs:<id>`.
+6. **Subdomain Proxying**: Visiting `http://<id>.localhost:3001/` (or `?id=<id>` / `x-deployment-id` header) hits `backend/proxy`, which sanitizes the path, streams `dist/<id>/<path>` from S3/R2 with `MIME` + `Cache-Control` + `ETag` headers, and falls back to `dist/<id>/index.html` for SPA routes.
 
 ---
 
 ## Service Layout & Technology Stack
 
-| Layer                   | Service Folder   | Technology / Packages                                                       |
-| ----------------------- | ---------------- | --------------------------------------------------------------------------- |
-| **Frontend Console**    | `frontend/`      | React 19, Vite, Motion, Axios, TailwindCSS, Sora & IBM Plex Mono Typography |
-| **API & Upload Server** | `uploadService/` | Express, Simple-Git, Redis Client, AWS-SDK                                  |
-| **Asynchronous Worker** | `deployService/` | Node Child Processes (`spawn`), Redis Client, AWS-SDK                       |
-| **Request Proxy**       | `reqHandler/`    | Express, AWS-SDK                                                            |
-| **Datastore / Queues**  | Local / Cloud    | Redis (List & Hash namespaces)                                              |
-| **Object Storage**      | Local / Cloud    | S3-Compatible Storage (Cloudflare R2 recommended)                           |
+| Layer                   | Service Folder    | Technology / Packages                                        |
+| ----------------------- | ----------------- | ------------------------------------------------------------ |
+| **Frontend Console**    | `frontend/`       | React 19, React Router, Vite, Motion, Axios, TailwindCSS     |
+| **Shared Core**         | `backend/shared/` | AWS SDK v3 (S3/R2), `pg`, `redis`, Node `crypto`, Config     |
+| **API & Upload Server** | `backend/api/`    | Express 5, `simple-git`, `cors`, SSRF HTTP/CONNECT Proxy     |
+| **Asynchronous Worker** | `backend/worker/` | Node Child Processes (`spawn`), Redis, PostgreSQL, AWS SDK   |
+| **Request Proxy**       | `backend/proxy/`  | Express 5, AWS SDK v3                                        |
+| **Datastore / Queues**  | Local / Cloud     | Redis (Queues, Status, Logs) + PostgreSQL (History, Secrets) |
+| **Object Storage**      | Local / Cloud     | S3-Compatible Storage (Cloudflare R2 / AWS S3 / MinIO)       |
 
 ---
 
@@ -76,143 +87,73 @@ flowchart TD
 
 ### Prerequisites
 
-- Docker & Docker Compose installed (or Node.js 20+ and Redis)
-- Cloudflare R2 bucket (or AWS S3 bucket) created
+- Docker & Docker Compose (or Node.js 22+, Redis, PostgreSQL, and S3/R2/MinIO)
+- S3-compatible bucket (Cloudflare R2, AWS S3, or local MinIO)
 
 ---
 
 ### Option A: One-Command Startup (Docker Compose - Recommended)
 
-1. Create a `.env` file at the root of `Outpost/` (copy from `.env.example`):
+1. Create a `.env` file at the root of `Outpost/` by copying `.env.example` and filling in your storage & encryption settings (`ACCESS`, `SECRET`, `ENDPOINT`, `BUCKET`, `ENCRYPTION_KEY`).
 
-   ```env
-   ACCESS=your_access_key_id
-   SECRET=your_secret_access_key
-   ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
-   BUCKET=vercel-clone
-   ```
-
-2. Start all services and Redis with a single command:
+2. Start all services (Redis, PostgreSQL, API, Worker, Proxy, Frontend):
    ```bash
    docker compose up --build
    ```
-   Docker will automatically pull the official Redis image from Docker Hub, build all 4 containers, wire up internal networking, and start:
+   Services exposed on localhost:
    - **Frontend Console**: `http://localhost:5173`
-   - **Upload Service**: `http://localhost:3000`
+   - **Upload & Dashboard API**: `http://localhost:3000`
    - **Request Proxy Router**: `http://localhost:3001`
-   - **Deploy Worker Pool**: Connected to Redis
    - **Redis**: `localhost:6379`
+   - **PostgreSQL**: `localhost:5432`
 
 ---
 
-### Option B: Manual Local Setup (Without Docker)
+### Option B: Manual Local Setup (Without Docker Compose)
 
-#### Step 1: Start Redis Queue (Docker)
-
-To run a Redis instance locally for the build queue and logs caching, run:
-
-```bash
-docker run -d --name outpost-redis -p 6379:6379 redis:7-alpine
-```
-
-To interact with the running Redis instance (cli mode):
-
-```bash
-docker exec -it outpost-redis redis-cli
-```
-
----
-
-### Step 2: Storage Environment Configuration
-
-You must create a `.env` file in the following service folders:
-
-- `uploadService/.env`
-- `deployService/.env`
-- `reqHandler/.env`
-
-Use this structure:
-
-```env
-ACCESS=your_access_key_id
-SECRET=your_secret_access_key
-ENDPOINT=https://your-account-id.r2.cloudflarestorage.com
-BUCKET=vercel-clone
-REDIS_URL=redis://127.0.0.1:6379
-```
-
----
-
-### Step 3: Boot Backend Services
-
-Open three terminal sessions to run each backend component:
-
-#### 1. Start the Upload Service
-
-```bash
-cd uploadService
-npm install
-npm run build
-node dist/index.js
-# Runs on Port 3000
-```
-
-#### 2. Start the Build Worker
-
-```bash
-cd deployService
-npm install
-npm run build
-node dist/index.js
-# Pulls jobs from Redis build-queue
-```
-
-#### 3. Start the Subdomain Request Proxy
-
-```bash
-cd reqHandler
-npm install
-npm run build
-node dist/index.js
-# Runs on Port 3001
-```
-
----
-
-### Step 4: Run the Frontend App
-
-1. Create a `frontend/.env` file if you want to override the default upload base URL (optional):
-   ```env
-   VITE_BACKEND_UPLOAD_URL=http://localhost:3000
-   ```
-2. Launch the developer interface:
+1. Start Redis and PostgreSQL (e.g. via Docker):
    ```bash
-   cd frontend
-   npm install
-   npm run dev
+   docker run -d --name outpost-redis -p 6379:6379 redis:7-alpine
+   docker run -d --name outpost-postgres -p 5432:5432 -e POSTGRES_USER=outpost -e POSTGRES_PASSWORD=outpost -e POSTGRES_DB=outpost postgres:16-alpine
    ```
-3. Open `http://localhost:5173` in your browser.
+2. Copy `.env.example` to `.env` at the root of `Outpost/` and configure `ACCESS`, `SECRET`, `ENDPOINT`, `BUCKET`, `REDIS_URL`, `DATABASE_URL`, and `ENCRYPTION_KEY`.
+3. Install dependencies, build `@outpost/shared` and all services, and start each backend service:
+   ```bash
+   npm install
+   npm run build
+   npm run start -w backend/api
+   npm run start -w backend/worker
+   npm run start -w backend/proxy
+   ```
+4. Launch the frontend dev server:
+   ```bash
+   npm run dev -w frontend
+   ```
+   Open `http://localhost:5173` in your browser.
 
 ---
 
 ## Development Scripts & Quality Tooling
 
-The monorepo includes unified scripts across all workspaces:
+Run from `Outpost/`:
 
 ```bash
-# Typecheck all TypeScript code without generating files
+# Build all workspaces and run all unit/component tests
+npm test
+
+# Typecheck all workspaces without emitting files
 npm run typecheck
 
-# Lint all frontend and backend code
+# Lint all frontend and backend workspaces
 npm run lint
 
-# Format all code with Prettier
+# Format all files with Prettier
 npm run format
 
-# Verify formatting without modifying files (for CI/CD)
+# Verify formatting without modifying files
 npm run format:check
 
-# Compile and build all services
+# Compile and build all workspaces
 npm run build
 ```
 
@@ -220,9 +161,10 @@ npm run build
 
 ## Operational Details
 
-- **Redis Key Expiry**: To optimize Redis database memory overhead, deployment logs cached inside `logs:<id>` lists are configured to automatically expire 1 hour after execution ends.
+- **Redis Key Expiry**: Deployment logs in `logs:<id>` expire automatically after 24 hours (`LOGS_EXPIRY_SECONDS=86400`).
+- **Stale Job Reaper**: Workers periodically reap stuck jobs in the `processing` hash older than `BUILD_TIMEOUT_MS + WORKER_STALE_GRACE_MS` and mark them `failed`.
 - **Port Mapping**:
-  - `http://localhost:3000` -> Upload Service Endpoint
-  - `http://localhost:3001` -> Subdomain Proxy Router
+  - `http://localhost:3000` -> Upload & Dashboard API
+  - `http://localhost:3001` -> Wildcard Subdomain Proxy Router
   - `http://localhost:5173` -> Developer Console UI
-- **Wildcard Subdomains**: In production, configure Nginx to route `*.yourdomain.com` to port `3001`. For local testing, requests containing host headers like `http://<id>.localhost:3001` will serve the mapped deployment matching the ID prefix.`
+- **Wildcard Subdomains**: In production, configure Nginx/DNS to route `*.yourdomain.com` to port `3001` and set `DEPLOY_BASE_DOMAIN` / `VITE_DEPLOY_BASE_DOMAIN` accordingly. Locally, `http://<id>.localhost:3001/` works out of the box.
